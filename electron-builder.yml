@@ -1,0 +1,59 @@
+appId: sk.tatrabit.app
+productName: TatraBit
+directories:
+  output: dist
+  # Odtiaľ sa berie icon.png
+  buildResources: docs
+files:
+  - out/**
+  - package.json
+  - LICENSE
+asarUnpack:
+  - node_modules/koffi/**
+  - node_modules/@koromix/**
+npmRebuild: false
+
+win:
+  # Priamy prístup k \\.\PhysicalDriveN vyžaduje práva správcu
+  requestedExecutionLevel: requireAdministrator
+  target:
+    - nsis
+    - portable
+nsis:
+  oneClick: false
+  perMachine: true
+  # Jazyk inštalátora podľa jazyka Windows
+  installerLanguages: [en_US, sk_SK, cs_CZ, de_DE]
+  allowToChangeInstallationDirectory: true
+  artifactName: ${productName}-${version}-windows-setup.${ext}
+portable:
+  # Obal musí mať práva správcu tiež, inak program po rozbalení potichu nespustí (chyba 740)
+  requestExecutionLevel: admin
+  artifactName: ${productName}-${version}-windows-portable.${ext}
+
+linux:
+  # AppImage zámerne nie: root nevidí súbory pripojené cez FUSE, takže by pkexec nespustil testovací proces
+  target:
+    - deb
+    - rpm
+  executableName: tatrabit
+  syncDesktopName: true
+  category: System
+  synopsis: Disk surface test
+  maintainer: IQxCode <iqxcode@gmail.com>
+  artifactName: ${productName}-${version}-linux-${arch}.${ext}
+deb:
+  # Dopĺňa predvolené závislosti electron-buildera; ALSA v nich chýba a Electron sa bez nej nespustí
+  fpm: ['--depends=pkexec | policykit-1', '--depends=libasound2t64 | libasound2']
+rpm:
+  fpm: ['--depends=polkit', '--depends=alsa-lib']
+
+mac:
+  target: dmg
+  category: public.app-category.utilities
+  # Podpis bez certifikátu; na Apple Silicon sa úplne nepodpísaný program nespustí
+  identity: '-'
+  hardenedRuntime: false
+  extendInfo:
+    NSRemovableVolumesUsageDescription: TatraBit needs access to the disk you want to test.
+  artifactName: ${productName}-${version}-macos-${arch}.${ext}

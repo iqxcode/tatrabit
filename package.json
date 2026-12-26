@@ -1,0 +1,39 @@
+{
+  "name": "tatrabit",
+  "productName": "TatraBit",
+  "desktopName": "tatrabit.desktop",
+  "version": "26.12.1",
+  "description": "Complete disk surface test, block by block, for Windows, Linux and macOS",
+  "private": true,
+  "license": "MIT",
+  "author": "IQxCode <iqxcode@gmail.com>",
+  "homepage": "https://github.com/iqxcode/tatrabit",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "dev:sim": "electron-vite dev -- --simulate",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dist": "node scripts/dist.mjs",
+    "bump": "node scripts/dist.mjs --bump-only"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

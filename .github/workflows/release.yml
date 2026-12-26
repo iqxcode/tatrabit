@@ -1,0 +1,78 @@
+name: Release
+
+# Značka vYY.MM.build → balíky pre všetky systémy a koncept vydania na GitHube.
+# Ručné spustenie balíky iba zostaví, nič nezverejní.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows }
+          - { os: ubuntu-latest, name: linux }
+          - { os: macos-latest, name: macos-arm64 }
+          - { os: macos-15-intel, name: macos-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check that the tag matches package.json
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - run: npm ci
+      - name: Install rpmbuild
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+      - run: npm run dist -- --same
+      # To isté, čo v aplikácii spúšťa pkexec/sudo: testovací proces zo zabaleného programu ako root
+      - name: Device test with the packaged app
+        if: runner.os != 'Windows'
+        run: |
+          app=$(ls -d "$PWD"/dist/linux-unpacked/tatrabit "$PWD"/dist/mac*/TatraBit.app/Contents/MacOS/TatraBit 2>/dev/null | head -1)
+          test -x "$app"
+          sudo env "PATH=$PATH" "TATRABIT_TEST_APP=$app" sh scripts/test-device.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            dist/*.exe
+            dist/*.deb
+            dist/*.rpm
+            dist/*.dmg
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - run: sha256sum * | tee SHA256SUMS.txt
+        working-directory: files
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --generate-notes --title "TatraBit ${GITHUB_REF_NAME#v}"

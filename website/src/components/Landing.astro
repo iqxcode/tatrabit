@@ -1,0 +1,137 @@
+---
+import '@fontsource-variable/archivo'
+import '../styles/landing.css'
+import { Image, getImage } from 'astro:assets'
+import report from '../../../docs/report.png'
+import icon from '../../../docs/icon.png'
+import Ridge from './Ridge.astro'
+import { RELEASES, REPO, type en } from '../landing'
+
+const { t } = Astro.props as { t: typeof en }
+const url = (path: string) => new URL(path, Astro.site).href
+const og = await getImage({ src: icon, format: 'png' })
+---
+
+<!doctype html>
+<html lang={t.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={url(t.home)} />
+    <link rel="alternate" hreflang={t.lang} href={url(t.home)} />
+    <link rel="alternate" hreflang={t.other.lang} href={url(t.other.href)} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={t.title} />
+    <meta property="og:description" content={t.description} />
+    <meta property="og:url" content={url(t.home)} />
+    <meta property="og:image" content={url(og.src)} />
+    <script is:inline>
+      // Rovnaký vzhľad, aký si návštevník zvolil v dokumentácii
+      try {
+        const theme = localStorage.getItem('starlight-theme')
+        if (theme) document.documentElement.dataset.theme = theme
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div class="hero">
+      <header class="band">
+        <a class="brand" href={t.home}><img src="/favicon.svg" alt="" width="32" height="32" />TatraBit</a>
+        <nav>
+          <a href={t.docs}>{t.nav.docs}</a>
+          <a href={REPO}>GitHub</a>
+          <a href={t.other.href} lang={t.other.lang} hreflang={t.other.lang}>{t.other.label}</a>
+        </nav>
+      </header>
+      <Ridge />
+      <div class="band intro">
+        <h1>{t.h1}</h1>
+        <p>{t.lead}</p>
+        <div class="actions">
+          <a class="button" href="#download">{t.nav.download}</a>
+          <a class="button quiet" href={t.docs}>{t.start}</a>
+        </div>
+        <small>{t.meta}</small>
+      </div>
+    </div>
+
+    <main>
+      <section class="band report">
+        <div>
+          <h2>{t.report.h}</h2>
+          <dl>
+            {t.report.items.map(([name, text]) => <><dt>{name}</dt><dd>{text}</dd></>)}
+          </dl>
+          <p class="note">{t.report.note}</p>
+        </div>
+        <Image src={report} alt={t.report.alt} widths={[480, 720, 1001]} sizes="(max-width: 860px) 90vw, 640px" />
+      </section>
+
+      <section class="modes">
+        <h2 class="band">{t.modes.h}</h2>
+        <div class="split">
+          {[t.modes.read, t.modes.write].map(([name, effect, text], i) => (
+            <div class={i ? 'write' : 'read'}>
+              <h3>{name}</h3>
+              <strong>{effect}</strong>
+              <p>{text}</p>
+            </div>
+          ))}
+        </div>
+        <p class="band">{t.modes.random}</p>
+      </section>
+
+      <section class="band fake">
+        <div>
+          <h2>{t.fake.h}</h2>
+          <p>{t.fake.p}</p>
+          <a href={`${t.docs}fake-capacity/`}>{t.fake.link}</a>
+        </div>
+        <figure>
+          <div class="bar"><span>{t.fake.label}</span><b>64 GB</b></div>
+          <div class="bar real"><span>{t.fake.real}</span><b>16 GB</b></div>
+          <figcaption>{t.fake.note}</figcaption>
+        </figure>
+      </section>
+
+      <section class="band safe">
+        <h2>{t.safe.h}</h2>
+        <ul>
+          {t.safe.items.map(([name, text]) => <li><h3>{name}</h3><p>{text}</p></li>)}
+        </ul>
+      </section>
+
+      <section class="band get" id="download">
+        <div>
+          <h2>{t.download.h}</h2>
+          <p>{t.download.p}</p>
+          <div class="actions">
+            <a class="button" href={RELEASES}>{t.download.button}</a>
+            <a class="button quiet" href={`${t.docs}installation/`}>{t.download.help}</a>
+          </div>
+        </div>
+        <div>
+          <dl>
+            {t.download.rows.map(([os, file]) => <div><dt>{os}</dt><dd>{file}</dd></div>)}
+          </dl>
+          <p class="note">{t.download.state}</p>
+        </div>
+      </section>
+
+      <section class="band risk">
+        <h2>{t.risk.h}</h2>
+        <p>{t.risk.p}</p>
+      </section>
+    </main>
+
+    <footer class="band">
+      <span>© 2026 IQxCode</span>
+      <a href={`${REPO}/blob/main/LICENSE`}>{t.license}</a>
+      <a href={t.docs}>{t.nav.docs}</a>
+      <a href={REPO}>GitHub</a>
+    </footer>
+  </body>
+</html>

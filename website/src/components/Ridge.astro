@@ -1,0 +1,45 @@
+---
+// Hrebeň Tatier poskladaný z políčok mapy povrchu. Kreslí sa pri zostavení, v stránke je iba SVG.
+const COLS = 130
+const ROWS = 44
+const S = 12
+
+/** Výška hrebeňa v políčkach: lomená čiara cez vrcholy s drobnou nerovnosťou. */
+const ridge = (points: number[][], seed: number) => (x: number) => {
+  const i = Math.max(1, points.findIndex((p) => p[0] >= x))
+  const [x0, y0] = points[i - 1]
+  const [x1, y1] = points[i]
+  const noise = Math.sin(x * 1.7 + seed) + Math.sin(x * 0.9 + seed * 3) * 0.8
+  return Math.round(y0 + ((y1 - y0) * (x - x0)) / (x1 - x0) + noise)
+}
+const far = ridge([[0, 12], [14, 16], [24, 13], [40, 19], [52, 17], [66, 30], [76, 25], [88, 36], [98, 28], [110, 34], [130, 22]], 1)
+const mid = ridge([[0, 8], [18, 13], [34, 9], [54, 19], [68, 13], [84, 24], [95, 18], [104, 30], [116, 18], [130, 25]], 4)
+const near = ridge([[0, 5], [22, 4], [44, 9], [62, 5], [80, 12], [98, 7], [116, 15], [130, 9]], 7)
+
+const paths: Record<string, string> = { far: '', mid: '', near: '', snow: '', slow: '', error: '' }
+for (let x = 0; x < COLS; x++) {
+  const [f, m, n] = [far(x), mid(x), near(x)]
+  for (let h = 0; h < Math.max(f, m, n); h++) {
+    let k = h < n ? 'near' : h < m ? 'mid' : 'far'
+    if ((k === 'far' && f > 28 && h >= f - 3) || (k === 'mid' && m > 21 && h >= m - 2)) k = 'snow'
+    if (h === 15 && x >= 82 && x <= 86) k = 'slow'
+    if (h === 19 && x === 104) k = 'error'
+    paths[k] += `M${x * S} ${(ROWS - 1 - h) * S}h10v10h-10z`
+  }
+}
+---
+
+<svg class="ridge" viewBox={`0 0 ${COLS * S} ${ROWS * S}`} preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+  {Object.entries(paths).map(([k, d]) => <path class={k} d={d} />)}
+</svg>
+
+<style>
+  .ridge { position: absolute; inset: auto 0 0; width: 100%; height: 64%; }
+  .far { fill: #2c5661; }
+  .mid { fill: #1f7f7c; }
+  .near { fill: #2bb5ab; }
+  .snow { fill: #dcebec; }
+  .slow { fill: #fbb315; }
+  .error { fill: #ff4a4b; }
+  @media (max-width: 760px) { .ridge { height: 300px; } }
+</style>

@@ -1,0 +1,12 @@
+/* Farby aplikácie (src/renderer/src/styles.css) pre Starlight */
+:root {
+  --sl-font: 'Archivo Variable', system-ui, sans-serif;
+  --sl-color-accent-low: #0d3533;
+  --sl-color-accent: #0f8781;
+  --sl-color-accent-high: #8fe0d9;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #cdeeeb;
+  --sl-color-accent: #0b7a75;
+  --sl-color-accent-high: #0a4744;
+}
