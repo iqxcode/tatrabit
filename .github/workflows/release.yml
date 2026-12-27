@@ -22,8 +22,9 @@ jobs:
         include:
           - { os: windows-latest, name: windows }
           - { os: ubuntu-latest, name: linux }
-          - { os: macos-latest, name: macos-arm64 }
-          - { os: macos-15-intel, name: macos-x64 }
+          # Dočasne bez macOS, runnery nie sú dostupné
+          # - { os: macos-latest, name: macos-arm64 }
+          # - { os: macos-15-intel, name: macos-x64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
