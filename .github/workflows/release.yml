@@ -22,8 +22,9 @@ jobs:
         include:
           - { os: windows-latest, name: windows }
           - { os: ubuntu-latest, name: linux }
-          - { os: macos-15, name: macos-arm64 }
           - { os: macos-15-intel, name: macos-x64 }
+          # Dočasne: arm64 runnery nie sú dostupné, balík sa zostaví na Inteli a nedá sa tu spustiť
+          - { os: macos-15-intel, name: macos-arm64, cross: true }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -41,9 +42,28 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y rpm
       - run: npm run dist -- --same
+        if: ${{ !matrix.cross }}
+      # Vite potrebuje moduly pre Intel, balík pre arm64, preto druhá inštalácia až po zostavení.
+      # Bez --ignore-scripts by sa koffi pokúsil spustiť arm64 modul a inštalácia by zlyhala.
+      - name: Build arm64 on Intel
+        if: ${{ matrix.cross }}
+        env:
+          ELECTRON_BUILDER_COMPRESSION_LEVEL: '5'
+        run: |
+          npx electron-vite build
+          npm ci --os=darwin --cpu=arm64 --ignore-scripts
+          npx electron-builder --mac dmg --arm64 --publish never
+      - name: Check the arm64 package
+        if: ${{ matrix.cross }}
+        run: |
+          app=dist/mac-arm64/TatraBit.app
+          test "$(lipo -archs "$app/Contents/MacOS/TatraBit")" = "arm64"
+          koffi=$(find "$app" -path '*koffi-darwin-arm64*' -name koffi.node)
+          test "$(lipo -archs "$koffi")" = "arm64"
+          codesign --verify --deep --strict "$app"
       # To isté, čo v aplikácii spúšťa pkexec/sudo: testovací proces zo zabaleného programu ako root
       - name: Device test with the packaged app
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && !matrix.cross
         run: |
           app=$(ls -d "$PWD"/dist/linux-unpacked/tatrabit "$PWD"/dist/mac*/TatraBit.app/Contents/MacOS/TatraBit 2>/dev/null | head -1)
           test -x "$app"
